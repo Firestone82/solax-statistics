@@ -8,6 +8,11 @@ import java.util.List;
 
 @Getter
 public class OverallSummary {
+    /**
+     * Price (CZK/kWh) charged for the energy imported from "self" above what was exported to it in the month.
+     */
+    public static final double OVERFLOW_SURCHARGE_PRICE = 4.5;
+
     private final YearMonth date;
     private final List<SummaryRow> quarterHourly;
     private final List<SummaryRow> hourly;
@@ -42,12 +47,20 @@ public class OverallSummary {
                 row.setImportCostSelf(row.getImportSelf() * 2.1);
             }
 
-            if (overflowCharge && row.getExportSelf() < row.getImportSelf()) {
-                double overflow = row.getImportSelf() - row.getExportSelf();
-                row.setImportCostSelf(row.getImportCostSelf() + (overflow * 4.5));
+            if (overflowCharge) {
+                row.setImportCostSelf(row.getImportCostSelf() + getOverflowSurcharge(row));
             }
         });
 
         return closedRows;
+    }
+
+    /**
+     * Surcharge for the energy imported from "self" above what was exported to it, 0 when the export covers the import.
+     * It is part of {@link SummaryRow#getImportCostSelf()} of the rows processed with the overflow charge (the monthly total).
+     */
+    public static double getOverflowSurcharge(SummaryRow row) {
+        double overflow = row.getImportSelf() - row.getExportSelf();
+        return overflow > 0 ? overflow * OVERFLOW_SURCHARGE_PRICE : 0.0;
     }
 }
