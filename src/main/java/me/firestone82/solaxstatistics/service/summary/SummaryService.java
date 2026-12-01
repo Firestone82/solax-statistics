@@ -161,7 +161,11 @@ public class SummaryService {
         variables.put("totalImport", summary.getTotal().getImportGrid() + summary.getTotal().getImportSelf());
         variables.put("totalExport", summary.getTotal().getExportGrid() + summary.getTotal().getExportSelf());
         variables.put("importCostGrid", summary.getTotal().getImportCostGrid());
+        // The total self import cost holds the overflow surcharge, the email also shows the cost without it
+        double importSurchargeSelf = OverallSummary.getOverflowSurcharge(summary.getTotal());
         variables.put("importCostSelf", summary.getTotal().getImportCostSelf());
+        variables.put("importCostSelfBase", summary.getTotal().getImportCostSelf() - importSurchargeSelf);
+        variables.put("importSurchargeSelf", importSurchargeSelf);
         variables.put("exportRevenueGrid", summary.getTotal().getExportRevenueGrid());
         variables.put("exportRevenueSelf", summary.getTotal().getExportRevenueSelf());
         variables.put("totalImportCost", summary.getTotal().getImportCostGrid() + summary.getTotal().getImportCostSelf());
