@@ -377,6 +377,7 @@
                                 <td class="mono">{{importCostGrid}} Kč</td>
                                 <td class="mono">{{exportRevenueGrid}} Kč</td>
                             </tr>
+                            <!--{{#selfSurcharge}}-->
                             <tr>
                                 <td>Vlastní (bez přirážky)</td>
                                 <td class="mono">{{importCostSelfBase}} Kč</td>
@@ -387,6 +388,14 @@
                                 <td class="mono">{{importCostSelf}} Kč</td>
                                 <td class="mono"></td>
                             </tr>
+                            <!--{{/selfSurcharge}}-->
+                            <!--{{^selfSurcharge}}-->
+                            <tr>
+                                <td>Vlastní</td>
+                                <td class="mono">{{importCostSelf}} Kč</td>
+                                <td class="mono">{{exportRevenueSelf}} Kč</td>
+                            </tr>
+                            <!--{{/selfSurcharge}}-->
                             <tr>
                                 <td></td>
                                 <td class="mono"><strong>{{totalImportCost}} Kč</strong></td>

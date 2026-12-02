@@ -377,6 +377,7 @@
                                 <td class="mono">{{importCostGrid}} CZK</td>
                                 <td class="mono">{{exportRevenueGrid}} CZK</td>
                             </tr>
+                            <!--{{#selfSurcharge}}-->
                             <tr>
                                 <td>Self (without surcharge)</td>
                                 <td class="mono">{{importCostSelfBase}} CZK</td>
@@ -387,6 +388,14 @@
                                 <td class="mono">{{importCostSelf}} CZK</td>
                                 <td class="mono"></td>
                             </tr>
+                            <!--{{/selfSurcharge}}-->
+                            <!--{{^selfSurcharge}}-->
+                            <tr>
+                                <td>Self</td>
+                                <td class="mono">{{importCostSelf}} CZK</td>
+                                <td class="mono">{{exportRevenueSelf}} CZK</td>
+                            </tr>
+                            <!--{{/selfSurcharge}}-->
                             <tr>
                                 <td></td>
                                 <td class="mono"><strong>{{totalImportCost}} CZK</strong></td>
