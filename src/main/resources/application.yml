@@ -38,6 +38,25 @@ cez:
         czk: 0.35
         eur: 0.014
 
+# Second ("self") connection, prices in CZK/kWh. Night tariff is before 6:00 and from 19:00 to 22:00. Each tariff
+# applies from its month (yyyy-MM) until the next one, so add an entry when the contract changes
+self:
+  tariffs:
+    # Export netted against import: only the export above the import earns the export price and the monthly
+    # import above the export is charged the overflow surcharge on top
+    - from: "2024-01"
+      importDay: 2.1
+      importNight: 1.1
+      export: 3.0
+      netMetering: true
+      overflowSurcharge: 4.5
+    # No netting: every imported kWh costs its day/night price, every exported kWh earns the export price
+    - from: "2026-12"
+      importDay: 5.0
+      importNight: 3.5
+      export: 0.65
+      netMetering: false
+
 data:
   # Path to the directory where the data will be stored
   directory: "data"

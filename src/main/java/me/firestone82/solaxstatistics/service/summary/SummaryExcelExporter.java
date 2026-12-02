@@ -83,7 +83,7 @@ public class SummaryExcelExporter {
 
     private List<SummaryRow> aggregateYearly(List<SummaryRow> monthlyStatistics) {
         List<SummaryRow> yearlyStatistics = SummaryRow.aggregate(monthlyStatistics, SummaryRow.Granularity.YEAR);
-        yearlyStatistics = OverallSummary.preprocessExportSelf(yearlyStatistics, true);
+        // The monthly totals already hold their self export revenue and surcharge, the year is only their sum
         Collections.reverse(yearlyStatistics);
 
         return yearlyStatistics;

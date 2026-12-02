@@ -9,6 +9,8 @@ import me.firestone82.solaxstatistics.model.summary.SummaryRow;
 import me.firestone82.solaxstatistics.serialization.GsonService;
 import me.firestone82.solaxstatistics.service.cez.CEZService;
 import me.firestone82.solaxstatistics.configuration.cez.CEZTariff;
+import me.firestone82.solaxstatistics.configuration.self.SelfTariff;
+import me.firestone82.solaxstatistics.configuration.self.SelfTariffPeriod;
 import me.firestone82.solaxstatistics.service.ote.OTEService;
 import me.firestone82.solaxstatistics.service.smtp.EmailService;
 import me.firestone82.solaxstatistics.service.solax.SolaxService;
@@ -37,6 +39,7 @@ public class SummaryService {
     private final SolaxService solaxService;
     private final CEZService cezService;
     private final CEZTariff cezTariff;
+    private final SelfTariff selfTariff;
     private final OTEService oteService;
     private final EmailService emailService;
     private final File dataDir;
@@ -46,6 +49,7 @@ public class SummaryService {
             @Autowired SolaxService solaxService,
             @Autowired CEZService cezService,
             @Autowired CEZTariff cezTariff,
+            @Autowired SelfTariff selfTariff,
             @Autowired OTEService oteService,
             @Autowired EmailService emailService
     ) {
@@ -54,6 +58,7 @@ public class SummaryService {
         this.solaxService = solaxService;
         this.cezService = cezService;
         this.cezTariff = cezTariff;
+        this.selfTariff = selfTariff;
         this.oteService = oteService;
         this.emailService = emailService;
         this.dataDir = FileUtils.ensureFolderCreated(storagePath, "summary");
@@ -87,7 +92,7 @@ public class SummaryService {
         List<SummaryRow> quarterHourlyStatistics = mergeWithPrices(consumptionData.get(), statisticsData.get(), priceData.get());
         List<SummaryRow> monthlyStatistics = getMonthlyHistory(yearMonth);
 
-        OverallSummary summary = new OverallSummary(yearMonth, quarterHourlyStatistics);
+        OverallSummary summary = new OverallSummary(yearMonth, quarterHourlyStatistics, selfTariff.getTariff(yearMonth));
         double totalImport = summary.getTotal().getImportGrid() + summary.getTotal().getImportSelf();
         double totalExport = summary.getTotal().getExportGrid() + summary.getTotal().getExportSelf();
         log.info("Summary processing completed for {}. Total consumption/import/export: {}/{}/{} kWh", yearMonth, summary.getTotal().getConsumption(), totalImport, totalExport);
@@ -161,8 +166,9 @@ public class SummaryService {
         variables.put("totalImport", summary.getTotal().getImportGrid() + summary.getTotal().getImportSelf());
         variables.put("totalExport", summary.getTotal().getExportGrid() + summary.getTotal().getExportSelf());
         variables.put("importCostGrid", summary.getTotal().getImportCostGrid());
-        // The total self import cost holds the overflow surcharge, the email also shows the cost without it
-        double importSurchargeSelf = OverallSummary.getOverflowSurcharge(summary.getTotal());
+        // With net metering the total self import cost holds the overflow surcharge, the email also shows the cost without it
+        double importSurchargeSelf = OverallSummary.getOverflowSurcharge(summary.getTotal(), summary.getSelfTariff());
+        variables.put("selfSurcharge", summary.getSelfTariff().isNetMetering());
         variables.put("importCostSelf", summary.getTotal().getImportCostSelf());
         variables.put("importCostSelfBase", summary.getTotal().getImportCostSelf() - importSurchargeSelf);
         variables.put("importSurchargeSelf", importSurchargeSelf);
@@ -317,9 +323,11 @@ public class SummaryService {
         double importPriceGrid = cezTariff.getImportPrice().getCzk() > 0
                 ? cezTariff.getImportPrice().getCzk()
                 : priceEntry.getCzkPriceMWh() / 1000;
-        double importPriceSelf = getDayNightPrice(dt.getHour(), 2.1, 1.1);
+        SelfTariffPeriod tariffSelf = selfTariff.getTariff(YearMonth.from(dt));
+        double importPriceSelf = tariffSelf.getImportPrice(dt.getHour());
         double exportPriceGrid = priceEntry.getCzkPriceMWh() / 1000;
-        double exportPriceSelf = 0.0; // Late calculation
+        // With net metering the export is netted against the import later, per day and month (OverallSummary)
+        double exportPriceSelf = tariffSelf.isNetMetering() ? 0.0 : tariffSelf.getExport();
 
         // Import
         double importGrid = noExport
@@ -366,13 +374,5 @@ public class SummaryService {
                 .savings(savings)
                 .selfUsePercentage(selfUsePercentage)
                 .build();
-    }
-
-    private double getDayNightPrice(int hour, double dayPrice, double nightPrice) {
-        if (hour < 6 || hour >= 19 && hour <= 21) {
-            return nightPrice;
-        }
-
-        return dayPrice;
     }
 }

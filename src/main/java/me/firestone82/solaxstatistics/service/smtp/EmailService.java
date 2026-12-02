@@ -33,7 +33,8 @@ public class EmailService {
     private static final String TEMPLATE_DIRECTORY = "templates/";
 
     // <!--{{#rows}}-->...<!--{{/rows}}--> repeats its content for each row of a list,
-    // <!--{{^rows}}-->...<!--{{/rows}}--> is shown only when the list is empty
+    // <!--{{^rows}}-->...<!--{{/rows}}--> is shown only when the list is empty.
+    // A boolean value works the same way, true shows the {{#flag}} block once, false shows the {{^flag}} block
     private static final Pattern SECTION = Pattern.compile("<!--\\{\\{([#^])(\\w+)}}-->(.*?)<!--\\{\\{/\\2}}-->", Pattern.DOTALL);
 
     private final JavaMailSender mailSender;
@@ -124,7 +125,10 @@ public class EmailService {
 
         while (matcher.find()) {
             boolean inverted = matcher.group(1).equals("^");
-            List<?> rows = variables.get(matcher.group(2)) instanceof List<?> list ? list : List.of();
+            Object value = variables.get(matcher.group(2));
+            List<?> rows = value instanceof List<?> list ? list
+                    : Boolean.TRUE.equals(value) ? List.of(Map.of())
+                    : List.of();
             String block = matcher.group(3);
 
             StringBuilder rendered = new StringBuilder();
